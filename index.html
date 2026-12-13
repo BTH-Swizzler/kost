@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#12151c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kost"><title>Kost-kalkylator</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;background:#12151c;color:#e8eaf0;margin:0;padding:24px}
+.w{max-width:1040px;margin:auto}h1{margin:0}h2{margin-top:32px;border-bottom:1px solid #2b3140;padding-bottom:6px}
+.sub,.note{color:#9aa3b5}.note{font-size:14px}
+.c{background:#1b2030;border-radius:12px;padding:16px}.c h3{margin:0 0 8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:800px){.grid3{grid-template-columns:1fr}}
+.big{font-size:30px;font-weight:700}.d{border-top:4px solid #e5534b}.m{border-top:4px solid #e3b341}.b{border-top:4px solid #3fb950}
+table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #2b3140}td:last-child{text-align:right}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pen,.ib{background:#2b3140;color:#e8eaf0;border:0;border-radius:8px;padding:8px 12px;font-size:16px;cursor:pointer}
+.pen:hover,.ib:hover{background:#3b4358}
+.ib.s{padding:3px 8px;font-size:13px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.f label{display:block;font-size:12px;color:#9aa3b5;margin-bottom:2px}
+.f .v{font-size:17px;font-weight:600}
+input,select{padding:6px;border-radius:6px;border:1px solid #3b4358;background:#12151c;color:#e8eaf0;font:inherit}
+.f input,.f select{width:100%;box-sizing:border-box}
+.btn{background:#3fb950;color:#04260f;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;margin:12px 8px 0 0}
+.btn.g{background:#2b3140;color:#e8eaf0}
+.hide{display:none!important}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.cards .big{font-size:26px}
+.bar{display:flex;height:18px;border-radius:9px;overflow:hidden;margin:8px 0;background:#2b3140}
+.bar div{height:100%}.bp{background:#58a6ff}.bk{background:#e3b341}.bf{background:#db61a2}
+.track{position:relative;height:12px;background:#2b3140;border-radius:6px;overflow:hidden;min-width:140px}
+.fill{height:100%;border-radius:6px}.ok{background:#3fb950}.lo{background:#e3b341}.bad{background:#e5534b}
+.ref{position:absolute;top:0;bottom:0;width:2px;background:#e8eaf0;opacity:.6}
+.pct{font-size:12px;color:#9aa3b5;margin-left:6px;white-space:nowrap}
+.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 14px;vertical-align:middle}
+.mt td{vertical-align:middle}.mt td:nth-child(2),.mt td:nth-child(3),.mt td:nth-child(4){text-align:right;white-space:nowrap;padding-right:12px}
+th{text-align:left;color:#9aa3b5;font-weight:400;font-size:13px;padding-bottom:6px}
+.meals td{text-align:right;padding:6px 8px;vertical-align:top}.meals td:nth-child(1),.meals td:nth-child(2){text-align:left}
+.meals th:nth-child(n+3){text-align:right}
+.sm{display:block;font-size:12px;color:#9aa3b5;margin-top:2px;line-height:1.3}
+.meals tr.sum td{font-weight:700;border-top:2px solid #3b4358}
+.meals tr.x td{border-bottom:1px dashed #2b3140;font-size:14px}
+.meals input{width:64px;text-align:right;padding:3px}
+.pos{color:#3fb950}.neg{color:#e5534b}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{background:#2b3140;border:0;color:#e8eaf0;border-radius:16px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.chip:hover{background:#3b4358}
+.res{max-height:440px;overflow:auto;margin-top:8px;border:1px solid #2b3140;border-radius:8px}
+.rh{padding:6px 10px;font-size:12px;color:#9aa3b2;background:#161b26;position:sticky;top:0;z-index:1;border-bottom:1px solid #2b3140}
+.ri{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #2b3140;cursor:pointer}
+.ri:hover{background:#232a3b}.ri .nm{flex:1}
+.star{background:none;border:0;font-size:18px;cursor:pointer;color:#9aa3b5;padding:0 4px}.star.on{color:#e3b341}
+.sel{background:#232a3b;border-radius:10px;padding:12px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.datebar{display:flex;gap:8px;align-items:center}
+.tag{font-size:11px;background:#3b4358;border-radius:6px;padding:1px 6px;margin-left:6px;color:#e3b341}
+.addon{background:#2d2a1a;border:1px solid #e3b341;border-radius:8px;padding:8px;margin-top:8px}
+.live{margin:12px 0;padding:10px 12px;border:1px dashed #3fb950;border-radius:10px;font-size:13px;line-height:1.7}
+.live:empty{display:none}
+@keyframes fl{from{box-shadow:0 0 0 2px #3fb95088}to{box-shadow:0 0 0 0 transparent}}
+.flash>.c{animation:fl .8s ease-out}
+.plan{cursor:pointer}.plan.active{outline:2px solid #3fb950}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:2px 16px}
+.rec{background:#161b26;border-radius:8px;padding:6px 10px;line-height:1.6}.rec.best{margin-bottom:8px;border:1px solid #e3b341;font-size:14px}
+.gap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid #222838;font-size:14px}.gap .gn{min-width:118px}.gap .sgx{display:inline-flex;align-items:center;gap:3px;background:#161b26;border-radius:6px;padding:1px 6px 1px 2px}
+.msel{background:#0f131c;color:#e8eaf0;border:1px solid #2b3140;border-radius:6px;font-size:12px;padding:2px}
+#recs h3{font-size:15px}
+.ri2{font-size:14px}.lot{color:#e3b341}.badt{color:#e5534b}
+#ai{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:50;display:flex;align-items:center}
+#aitab{background:#238636;color:#fff;border:0;border-radius:0 10px 10px 0;padding:12px 8px;cursor:pointer;font:inherit;font-size:13px;line-height:1.3}
+#aipanel{display:none;width:360px;height:70vh;background:#1b2030;border:1px solid #2b3140;border-radius:0 12px 12px 0;flex-direction:column;box-shadow:0 8px 30px #0008}
+#ai.open #aipanel{display:flex}#ai.open #aitab{display:none}
+.aihead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2b3140}.aihead .note{flex:1}
+#aimsgs{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.aim{padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.5;max-width:90%}
+.aim.u{background:#238636;align-self:flex-end}.aim.a{background:#232a3b;align-self:flex-start}
+#aiform{display:flex;gap:6px;padding:10px;border-top:1px solid #2b3140}#aiform textarea{flex:1;resize:none;background:#0f131c;color:#e8eaf0;border:1px solid #2b3140;border-radius:8px;padding:6px;font:inherit;font-size:14px}
+#aiform .btn{margin:0}
+@media(min-width:1000px){body:has(#ai.open) .w{max-width:min(1040px,calc(100vw - 460px));margin-right:max(20px,min(calc((100vw - 1040px)/2),calc(100vw - 1040px - 420px)));margin-left:auto}}
+.recs{grid-template-columns:repeat(auto-fill,minmax(min(420px,100%),1fr))}
+@media(max-width:700px){body{padding:10px 10px 80px}h1{font-size:22px}h2{font-size:18px;margin-top:24px}
+ .cards{grid-template-columns:repeat(2,1fr);gap:8px}.cards .big{font-size:20px}
+ .mt{display:block;overflow-x:auto}input,select,textarea{font-size:16px}
+ .gap .gn{min-width:100%}
+ #ai{top:auto;bottom:12px;left:12px;transform:none}#aitab{border-radius:22px;padding:12px 16px;box-shadow:0 4px 16px #0009}
+ #aipanel{position:fixed;left:0;right:0;bottom:0;width:auto;height:78vh;border-radius:14px 14px 0 0}}
+</style></head><body><div class="w">
+
+<div class="head"><h1>Kost-kalkylator</h1>
+<div class="datebar"><button class="ib" id="prev">◀</button><input type="date" id="date"><button class="ib" id="next">▶</button><button class="ib" id="today">Idag</button></div></div>
+
+<div class="c" style="margin-top:16px">
+  <div class="head"><h3 style="margin:0">Min profil &amp; mål</h3>
+    <button class="pen" id="pen" title="Redigera profil">✏️</button></div>
+  <div class="pgrid" id="view"></div>
+  <form id="form" class="hide">
+    <div class="pgrid" id="fields"></div>
+    <div id="livediff" class="live"></div>
+    <button class="btn" type="submit">Spara</button>
+    <button class="btn g" type="button" id="cancel">Avbryt</button>
+    <button class="btn g" type="button" id="reset">Återställ profil</button>
+  </form>
+</div>
+
+<h2>Mina mål – Deff / Maintain / Bulk <span class="note" style="font-weight:400">(staplarna visar dagens intag mot målet)</span></h2>
+<div class="grid3" id="plans"></div>
+
+<h2>Dagens intag</h2>
+<div class="cards" id="cards"></div>
+<div class="c" style="margin-top:12px"><div class="note">Energifördelning</div><div class="bar" id="pkf"></div><div class="note" id="pkflbl"></div></div>
+<div class="c" id="recs" style="margin-top:12px"></div>
+
+<h2>Lägg till mat</h2>
+<div class="c">
+  <div id="addonbox" class="addon hide"></div>
+  <div class="note">⭐ Favoriter</div><div class="chips" id="favs"></div>
+  <div class="row"><input id="q" placeholder="🔍 Sök bland 2 600 livsmedel + svenska butiksvaror (t.ex. kvarg, Arla mjölk, Felix ketchup)…" style="flex:1;min-width:240px">
+    <button class="ib" id="newbtn">+ Ny produkt</button></div>
+  <div class="res hide" id="res"></div>
+  <div class="sel hide" id="sel"></div>
+  <form class="sel hide" id="newform">
+    <h3>Ny produkt <span class="note" style="font-weight:400">(värden per 100 g, från förpackningen)</span></h3>
+    <div class="pgrid">
+      <div class="f" style="grid-column:span 2"><label>Namn *</label><input name="namn" required></div>
+      <div class="f"><label>Portion (g)</label><input name="portion_g" type="number" step="any" value="100"></div>
+      <div class="f"><label>Portionsnamn</label><input name="portion_namn" placeholder="t.ex. 1 burk"></div>
+      <div class="f"><label>Energi (kcal) *</label><input name="kcal" type="number" step="any" required></div>
+      <div class="f"><label>Protein (g) *</label><input name="prot" type="number" step="any" required></div>
+      <div class="f"><label>Kolhydrater (g) *</label><input name="cho" type="number" step="any" required></div>
+      <div class="f"><label>varav socker (g)</label><input name="sug" type="number" step="any"></div>
+      <div class="f"><label>Fett (g) *</label><input name="fat" type="number" step="any" required></div>
+      <div class="f"><label>varav mättat (g)</label><input name="sat" type="number" step="any"></div>
+      <div class="f"><label>Fiber (g)</label><input name="fib" type="number" step="any"></div>
+      <div class="f"><label>Salt (g)</label><input name="salt" type="number" step="any"></div>
+      <div class="f"><label>Favorit</label><select name="fav"><option value="">Nej</option><option value="1">Ja ⭐</option></select></div>
+    </div>
+    <button class="btn" type="submit">Spara produkt</button><button class="btn g" type="button" id="newcancel">Avbryt</button>
+    <div class="note" style="margin-top:8px">Vitaminer/mineraler (förutom natrium från salt) räknas som 0 för egna produkter.</div>
+  </form>
+</div>
+
+<h2>Måltider</h2>
+<div class="c" style="overflow-x:auto"><table class="meals"><thead><tr><th>Måltid</th><th>Livsmedel</th><th>Gram</th><th>kcal</th><th>P</th><th>K</th><th>F</th><th></th></tr></thead><tbody id="meals"></tbody></table></div>
+
+<h2>Energibalans</h2>
+<div class="c"><table id="energy"></table>
+<div class="row" style="margin-top:10px"><label class="note">Träning idag (timmar, tomt = veckosnitt, 0 = vilodag)</label><input id="train" type="number" step="0.25" min="0" style="width:90px"></div></div>
+
+<h2>Vikt &amp; kalibrering</h2>
+<div class="c">
+  <div class="row"><input type="date" id="wdate"><input id="wkg" type="number" step="0.1" min="20" placeholder="kg" style="width:90px"><button class="ib" id="wadd">+ Spara vikt</button>
+    <span class="note">Väg dig på morgonen efter toalettbesök, 3–7 ggr/vecka.</span></div>
+  <div id="wchart" style="margin-top:10px"></div>
+  <div id="wlist" class="chips"></div>
+  <div id="calib" style="margin-top:8px"></div>
+</div>
+
+<h2>Dagliga tillskott</h2>
+<div class="c"><table id="supps"></table>
+<div class="note" style="margin-top:8px">Räknas in automatiskt varje dag. Ändra doserna med pennan ✏️ i profilen.</div></div>
+
+<h2>Vitaminer &amp; mineraler</h2>
+<div class="c">
+<div class="note legend" style="margin-bottom:10px"><span class="ok"></span>Nog<span class="lo"></span>Lite för lite (60–99 %)<span class="bad"></span>För lite (&lt;60 %) eller för mycket</div>
+<table class="mt"><thead><tr><th>Näringsämne</th><th>Mat</th><th>Tillskott</th><th>Totalt / ref</th><th>Stapel (vit linje = 100 %)</th></tr></thead><tbody id="micro"></tbody></table>
+<div class="note" style="margin-top:8px">Referens: NNR 2023 (man 18–30). Övre gräns: EFSA/NNR. Natrium är ett maxvärde. För magnesium gäller övre gränsen (250 mg) bara tillskott. Mikron för märkesvaror är lånade från liknande generiska livsmedel (se källa under varje rad).</div>
+</div>
+
+<h2>Antaganden &amp; data</h2>
+<div class="c note">
+<p>Alla värden är uppskattningar (±10–20 %). 7 700 kcal ≈ 1 kg kroppsvikt. BMR: Mifflin-St Jeor (Katch-McArdle om kroppsfett anges). Vardagsrörelse: BMR × (1,2 + 0,000015 × steg). Träning: timmar × (MET − 1) × kg. Produkter märkta <span class="tag">uppskattad</span> saknar uppslagen etikett.</p>
+<p>Produkter och måltider som agenten lägger in finns i <code>%USERPROFILE%\nutrition\data.js</code>. Det du själv lägger till sparas i webbläsaren (Opera).</p>
+<button class="btn g" id="exp">⬇ Exportera backup</button><label class="btn g" style="display:inline-block">⬆ Importera backup<input type="file" id="imp" accept=".json" class="hide"></label>
+</div>
+</div>
+
+<script src="livsmedel.js"></script>
+<script src="data.js"></script>
+<script>
+const KD=window.KOST_DATA||{profile:{},products:[],logs:{}};
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v));if(k=="kost_userprods")syncShare()}};
+function syncShare(){if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&location.port=="8765")fetch("/__userprods",{method:"POST",body:localStorage.getItem("kost_userprods")||"[]"}).catch(()=>{})}
+syncShare();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=x=>Math.round(x||0).toLocaleString("sv-SE");
+const f1=x=>(Math.round((x||0)*10)/10).toLocaleString("sv-SE");
+const $=id=>document.getElementById(id);
+const MEALS=["Frukost","Mellanmål","Lunch","Middag","Kvällsmål","Snacks","Fika","Dryck"];
+const MICRO=[["VITA","Vitamin A","µg",900,3000],["VITD","Vitamin D","µg",10,100],["VITE","Vitamin E","mg",10,300],["VITC","Vitamin C","mg",110,2000],
+["VITB6","Vitamin B6","mg",1.6,12],["VITB12","Vitamin B12","µg",4,null],["FOL","Folat","µg",330,1000],["THIA","Tiamin (B1)","mg",1.4,null],
+["RIBF","Riboflavin (B2)","mg",1.7,null],["NIA","Niacin","NE",19,null],["CA","Kalcium","mg",950,2500],["FE","Järn","mg",9,40],
+["MG","Magnesium","mg",350,250,true],["K","Kalium","mg",3500,null],["ZN","Zink","mg",9,25],["SE","Selen","µg",60,255],
+["P","Fosfor","mg",600,4000],["ID","Jod","µg",150,600],["NA","Natrium","mg",2400,null,false,true],["EPADHA","EPA+DHA (omega-3)","mg",250,5000]];
+
+/* ---------- Profil ---------- */
+const PDEF=Object.assign({"kon": "man", "alder": 30, "langd_cm": 180, "vikt_kg": 80, "steg_per_dag": 7000, "pass_per_vecka": 3, "timmar_per_pass": 1, "traningstyp": "Styrketräning", "MET": 4, "protein_g_per_kg": 1.8, "kcal_delta": 500, "bulk_delta": 500, "kalib_kcal": 0, "kroppsfett_pct": "", "viktutveckling": "", "supp_mg": 0, "supp_d": 0, "supp_o3": 0, "supp_krea_g": 0},KD.profile);
+/* Engångsmigrering: forskningsjustering (MET 5 → 4) för redan sparade profiler */
+if(!LS.get("kost_v2",0)){const sp=LS.get("kost_profile",null);if(sp&&sp.MET==5){sp.MET=4;LS.set("kost_profile",sp)}LS.set("kost_v2",1)}
+let P=Object.assign({},PDEF,LS.get("kost_profile",{}));
+const F=[["kon","Kön","select",["man","kvinna"]],["alder","Ålder (år)","number"],["langd_cm","Längd (cm)","number"],["vikt_kg","Vikt (kg)","number"],
+["steg_per_dag","Steg per dag","number"],["pass_per_vecka","Träningspass per vecka","number"],["timmar_per_pass","Timmar per pass","number"],
+["traningstyp","Träningstyp","text"],["MET","MET (styrka 5, padel 6, löpning 8–10)","number"],["protein_g_per_kg","Proteinmål (g/kg)","number"],
+["kcal_delta","Deff: − kcal/dag","number"],["bulk_delta","Bulk: + kcal/dag","number"],["kroppsfett_pct","Kroppsfett % (tomt = NA)","number"],["viktutveckling","Viktutveckling","text"],["kalib_kcal","Kalibrering mot vikt (± kcal/dag)","number"],
+["supp_mg","Magnesium Active Care (mg/dag)","number"],["supp_d","D-vitamin Apoteket (µg/dag)","number"],["supp_o3","Omega-3 Apoteket, EPA+DHA (mg/dag)","number"],["supp_krea_g","Kreatin (g/dag)","number"]];
+function show(k){const v=P[k];if(v===""||v==null)return"NA";const d=String(v).replace(".",",");
+ return {kroppsfett_pct:d+" %",vikt_kg:d+" kg",langd_cm:d+" cm",alder:d+" år",protein_g_per_kg:d+" g/kg ("+n(v*P.vikt_kg)+" g/dag)",kcal_delta:"−"+d+" kcal",bulk_delta:"+"+d+" kcal",kalib_kcal:(v>0?"+":"")+d+" kcal/dag",timmar_per_pass:d+" h",supp_mg:d+" mg",supp_o3:d+" mg",supp_d:d+" µg",supp_krea_g:d+" g"}[k]??d}
+
+/* ---------- Produkter ---------- */
+let PR=[],PMAP=new Map(),TMP=null;
+function loadProds(){const favs=LS.get("kost_favs",{}),user=LS.get("kost_userprods",[]);
+ PR=[...KD.products.map(p=>({...p,user:false})),...user.map(p=>({...p,user:true}))].map(p=>({...p,fav:p.id in favs?favs[p.id]:!!p.fav}));
+ const have=new Set(PR.map(p=>p.id));
+ (window.LMV_DB||[]).forEach(([nr,namn,v])=>{const id="lmv-"+nr;if(have.has(id))return;const per100={};LMV_KEYS.forEach((k,i)=>per100[k]=v[i]);
+  PR.push({id,namn,kalla:"Livsmedelsverket nr "+nr,per100,db:true,fav:!!favs[id]})});
+ PMAP=new Map(PR.map(p=>[p.id,p]))}
+const byId=id=>TMP&&TMP.id==id?TMP:PMAP.get(id);
+function toggleFav(id){const f=LS.get("kost_favs",{}),p=byId(id);f[id]=!p.fav;LS.set("kost_favs",f);loadProds();renderAdd()}
+
+/* ---------- Logg per datum ---------- */
+const todayStr=()=>new Date().toLocaleDateString("sv-SE");
+let DATE=/^\d{4}-\d{2}-\d{2}$/.test(location.hash.slice(1))?location.hash.slice(1):todayStr();
+let LOG;
+function loadLog(){const all=LS.get("kost_logs",{});let L=all[DATE]||{items:[],seeded:[],train:""};
+ const seed=(KD.logs[DATE]||{}).items||[];let ch=!all[DATE];
+ seed.forEach(it=>{if(!L.seeded.includes(it.id)){L.items.push(JSON.parse(JSON.stringify(it)));L.seeded.push(it.id);ch=true}});
+ LOG=L;if(ch)saveLog()}
+function saveLog(){const all=LS.get("kost_logs",{});all[DATE]=LOG;LS.set("kost_logs",all)}
+const uid=()=>"u-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- Beräkning ---------- */
+function nut(pid,g){const p=byId(pid),o={};if(!p)return o;for(const k in p.per100)o[k]=(p.per100[k]||0)*g/100;return o}
+function add(a,b){for(const k in b)a[k]=(a[k]||0)+b[k];return a}
+function itemTot(it){const t=nut(it.p,it.g);(it.x||[]).forEach(x=>add(t,nut(x.p,x.g)));return t}
+function dayTot(){const T={};LOG.items.forEach(it=>add(T,itemTot(it)));return T}
+function energy(){const kg=+P.vikt_kg,fat=P.kroppsfett_pct!==""&&P.kroppsfett_pct!=null?+P.kroppsfett_pct/100:null;
+ const bmr=fat!==null?370+21.6*kg*(1-fat):10*kg+6.25*P.langd_cm-5*P.alder+(P.kon=="man"?5:-161);
+ const fac=1.2+0.000015*P.steg_per_dag,daily=bmr*fac,avg=P.pass_per_vecka*P.timmar_per_pass*(P.MET-1)*kg/7;
+ const tToday=LOG.train===""||LOG.train==null?avg:+LOG.train*(P.MET-1)*kg;
+ const adj=+P.kalib_kcal||0;
+ return {kg,bmr,fac,daily,avg,adj,tdee:daily+avg+adj,tToday,burn:daily+tToday+adj}}
+
+/* ---------- Rendering ---------- */
+function bar(pct,cls){return `<div style="display:flex;align-items:center"><div class="track" style="flex:1"><div class="fill ${cls}" style="width:${Math.min(pct,200)/2}%"></div><div class="ref" style="left:50%"></div></div><span class="pct">${Math.round(pct)} %</span></div>`}
+function renderProfile(){$("view").innerHTML=F.map(f=>`<div class="f"><label>${f[1]}</label><div class="v">${esc(show(f[0]))}</div></div>`).join("")}
+function renderCards(T){const kg=+P.vikt_kg;
+ const c=[["Energi",n(T.kcal)+" kcal",""],["Protein",f1(T.prot)+" g",f1(T.prot/kg)+" g/kg"],["Kolhydrater",f1(T.cho)+" g","varav socker "+f1(T.sug)+" g"],["Fett",f1(T.fat)+" g","varav mättat "+f1(T.sat)+" g"],["Fiber",f1(T.fib)+" g",""]];
+ $("cards").innerHTML=c.map(([a,b,s])=>`<div class="c"><div class="note">${a}</div><div class="big">${b}</div><div class="note">${s}</div></div>`).join("");
+ const pe=(T.prot||0)*4,ke=(T.cho||0)*4,fe=(T.fat||0)*9,s=pe+ke+fe||1;
+ const pl=planList(energy()),ap=pl.find(p=>p.nm==activePlan())||pl[1],goal=ap.kc,kc=T.kcal||0,fill=Math.min(kc/goal,1),over=kc-goal;
+ $("pkf").innerHTML=`<div class="bp" style="width:${pe/s*fill*100}%"></div><div class="bk" style="width:${ke/s*fill*100}%"></div><div class="bf" style="width:${fe/s*fill*100}%"></div>`;
+ $("pkf").style.outline=over>0?"2px solid #f85149":"";
+ $("pkflbl").innerHTML=`<b>${n(kc)} / ${n(goal)} kcal (${Math.round(kc/goal*100)} %) av ${ap.nm}</b> – ${over>0?`<span style="color:#f85149">${n(over)} kcal över</span>`:`${n(-over)} kcal kvar`}<br><span style="color:#58a6ff">■</span> Protein ${Math.round(pe/s*100)} % &nbsp; <span style="color:#e3b341">■</span> Kolhydrater ${Math.round(ke/s*100)} % &nbsp; <span style="color:#db61a2">■</span> Fett ${Math.round(fe/s*100)} %`}
+function renderEnergy(T,E){const bal=(T.kcal||0)-E.burn,wk=bal*7/7700;
+ const tl=LOG.train===""||LOG.train==null?"Träning (veckosnitt, ej angivet idag)":"Träning idag ("+String(LOG.train).replace(".",",")+" h)";
+ $("energy").innerHTML=`<tr><td>BMR</td><td>${n(E.bmr)} kcal</td></tr><tr><td>Vardagsrörelse (faktor ${E.fac.toFixed(3).replace(".",",")})</td><td>+${n(E.daily-E.bmr)} kcal</td></tr>
+ <tr><td>${tl}</td><td>+${n(E.tToday)} kcal</td></tr>${E.adj?`<tr><td>Kalibrering mot din vikttrend</td><td>${E.adj>0?"+":"−"}${n(Math.abs(E.adj))} kcal</td></tr>`:""}<tr><td><b>Förbrukning idag</b></td><td><b>${n(E.burn)} kcal</b></td></tr>
+ <tr><td>Intag idag</td><td>${n(T.kcal)} kcal</td></tr>
+ <tr><td><b>Intag − förbrukning</b></td><td class="${bal>=0?"pos":"neg"}"><b>${bal>=0?"+":"−"}${n(Math.abs(bal))} kcal</b> <span class="pct">(${bal>=0?"överskott":"underskott"}; ≈ ${wk>=0?"+":"−"}${f1(Math.abs(wk))} kg/vecka om varje dag såg ut så här)</span></td></tr>
+ <tr><td>TDEE vanlig dag (snitt)</td><td>≈ ${n(E.tdee)} kcal</td></tr>`;
+ $("train").value=LOG.train??""}
+function planList(E){const kg=E.kg,dl=+P.kcal_delta,bd=+P.bulk_delta,prot=P.protein_g_per_kg*kg;
+ return [["Deff","d",E.tdee-dl,0.9,"−"+f1(dl*7/7700)+" kg/vecka"],["Maintain","m",E.tdee,1,"± 0 kg/vecka"],["Bulk","b",E.tdee+bd,1,"+"+f1(bd*7/7700)+" kg/vecka"]]
+  .map(([nm,cl,kc,fg,w])=>{const fa=fg*kg;return {nm,cl,kc,prot,fa,ch:(kc-prot*4-fa*9)/4,fib:kc/1000*14,w}})}
+const activePlan=()=>LS.get("kost_plan","Maintain");
+function renderPlans(T,E){const ap=activePlan();
+ const cls=(v,t,min)=>{const p=v/t*100;return min?(p>=100?"ok":p>=60?"lo":"bad"):(p>=90&&p<=110?"ok":p>=60&&p<=125?"lo":"bad")};
+ $("plans").innerHTML=planList(E).map(({nm,cl,kc,prot,fa,ch,fib,w})=>{
+  const rows=[["Energi",T.kcal||0,kc,"kcal",0],["Protein (minst)",T.prot||0,prot,"g",1],["Kolhydrater",T.cho||0,ch,"g",0],["Fett",T.fat||0,fa,"g",0],["Fiber",T.fib||0,fib,"g",1]];
+  const diff=(T.kcal||0)-kc;
+  return `<div class="c ${cl} plan${nm==ap?" active":""}" data-plan="${nm}" title="Klicka för att välja som ditt mål"><h3>${nm} ${nm==ap?'<span class="tag" style="color:#3fb950">✓ Mitt mål</span>':'<span class="note" style="font-weight:400;font-size:12px">välj</span>'}</h3><div class="big">${n(kc)} kcal</div><div class="note">${w} · idag ${diff>=0?"+":"−"}${n(Math.abs(diff))} kcal mot målet</div>
+  <table style="margin-top:8px">${rows.map(([a,v,t,u,min])=>`<tr><td style="width:45%">${a}<span class="sm">${n(v)} / ${n(t)} ${u}</span></td><td>${bar(v/t*100,cls(v,t,min))}</td></tr>`).join("")}</table></div>`}).join("")}
+
+/* ---------- Rekommendationer ---------- */
+const SUG=[["lmv-351",150,"1 röd paprika"],["lmv-551",150,"1 apelsin"],["lmv-565",75,"1 kiwi"],["lmv-325",150,"1 portion broccoli"],["lmv-526",150,"1 skål jordgubbar"],
+ ["lmv-289",70,"1 morot"],["lmv-3772",200,"1 portion sötpotatis"],["lmv-4941",50,"1 näve färsk spenat"],["lmv-553",120,"1 banan"],["lmv-5153",250,"1 portion kokt potatis"],
+ ["lmv-702",60,"1 portion havregryn (gröt)"],["lmv-171",25,"2 rutknäcke"],["lmv-207",40,"1 skiva kavring"],["lmv-3815",120,"½ burk kikärtor"],["lmv-3822",150,"1 portion röda linser"],
+ ["lmv-878",120,"½ burk kidneybönor"],["lmv-523",125,"1 ask hallon"],["lmv-555",100,"1 dl+ blåbär"],["lmv-588",150,"1 äpple"],["lmv-2205",120,"2 kokta ägg"],
+ ["lmv-1255",125,"1 laxfilé"],["lmv-1283",60,"½ burk makrill"],["lmv-123",250,"1 glas mjölk 3 %"],["lmv-124",200,"2 dl naturell yoghurt"],["lmv-970",150,"1 portion fläskfilé"],
+ ["lmv-1574",20,"2 msk solrosfrön"],["lmv-1571",20,"2 msk pumpafrön"],["lmv-1576",30,"1 näve valnötter"],["lmv-1173",150,"1 kycklingfilé"],["lmv-951",125,"1 portion nötfärs 10 %"],
+ ["lmv-3243",250,"½ burk kvarg"],["lmv-320",140,"1 avokado"],["lmv-337",50,"1 näve grönkål"],["lmv-848",80,"1 portion fullkornspasta (okokt)"],["lmv-1395",100,"1 portion räkor"],
+ ["lmv-1278",120,"1 burk tonfisk i vatten"],["lmv-79",20,"2 skivor hårdost"],["tyngre-vassle",35,"1 dl Tyngre Vassle"]];
+function renderRecs(T,E){const plan=planList(E).find(p=>p.nm==activePlan())||planList(E)[1];
+ const S={MG:+P.supp_mg||0,VITD:+P.supp_d||0,EPADHA:+P.supp_o3||0};
+ const gaps=[],warn=[];
+ const kLeft=plan.kc-(T.kcal||0),pLeft=plan.prot-(T.prot||0),fLeft=plan.fib-(T.fib||0);
+ if(pLeft>5)gaps.push({k:"prot",nm:"Protein",u:"g",need:pLeft,ref:plan.prot,pct:(T.prot||0)/plan.prot*100});
+ if(fLeft>3)gaps.push({k:"fib",nm:"Fiber",u:"g",need:fLeft,ref:plan.fib,pct:(T.fib||0)/plan.fib*100});
+ MICRO.forEach(([k,nm,u,ref,ul,suppOnly,isMax])=>{const tot=(T[k]||0)+(S[k]||0),pct=tot/ref*100;
+  if(isMax){if(pct>100)warn.push(`<b>${nm}</b> ${Math.round(pct)} % av max – välj mindre salt/processad mat resten av dagen.`);return}
+  if(ul!=null&&(suppOnly?(S[k]||0):tot)>ul){warn.push(`<b>${nm}</b> över övre gränsen (${f1(tot)} / ${ul} ${u}).`);return}
+  if(pct<90)gaps.push({k,nm,u,need:ref-tot,ref,pct})});
+ gaps.sort((a,b)=>a.pct-b.pct);
+ const pg=gaps.find(g=>g.k=="prot"),top=(pg?[pg,...gaps.filter(g=>g!=pg)]:gaps).slice(0,6),pool=SUG.map(([id,g,lbl])=>{const p=byId(id);return p&&{id,g,lbl,p,t:nut(id,g)}}).filter(Boolean);
+ const cover=(s,gp)=>Math.min((s.t[gp.k]||0)/gp.need,1);
+ const best=pool.map(s=>({s,score:top.reduce((a,gp)=>a+cover(s,gp),0)/Math.sqrt(Math.max(s.t.kcal||0,40))})).sort((a,b)=>b.score-a.score)[0];
+ const addBtn=s=>`<button class="ib s" data-sadd="${s.id}|${s.g}" title="Lägg till i dagens intag">+</button>`;
+ const line=s=>`${addBtn(s)} ${esc(s.lbl)} <span class="note">(${s.g} g, ${n(s.t.kcal)} kcal)</span>`;
+ let h=`<h3 style="margin:0 0 6px">💡 Rekommendationer <span class="note" style="font-weight:400">– mot ${plan.nm} · ${kLeft>=0?`${n(kLeft)} kcal kvar`:`<span class="neg">${n(-kLeft)} kcal över</span>`}${pLeft>0?` · ${n(pLeft)} g protein kvar`:` · <span class="pos">protein ✓</span>`}</span></h3>`;
+ if(warn.length)h+=`<div style="margin-bottom:6px;font-size:14px">${warn.map(w=>"⚠️ "+w).join("<br>")}</div>`;
+ if(!top.length)h+=`<div class="pos">Allt ser bra ut idag – inga tydliga luckor! ✓</div>`;
+ else{if(best&&best.score>0){const cov=top.filter(gp=>cover(best.s,gp)>=0.15&&(best.s.t[gp.k]||0)/gp.ref>=0.05).map(gp=>`${gp.nm} ${Math.round((best.s.t[gp.k]||0)/gp.ref*100)} %`);
+   h+=`<div class="rec best">⭐ <b>Bästa tillskott:</b> ${line(best.s)}${cov.length?` <span class="note">– ger ${cov.join(", ")}</span>`:""}</div>`}
+  h+=`<div class="recs">`+top.map(gp=>{const sg=pool.filter(s=>(s.t[gp.k]||0)>0).sort((a,b)=>(b.t[gp.k]/Math.sqrt(Math.max(b.t.kcal,40)))-(a.t[gp.k]/Math.sqrt(Math.max(a.t.kcal,40)))).slice(0,2);
+   const cls=gp.pct>=60?"lo":"bad";
+   return `<div class="gap"><span class="gn"><b>${gp.nm}</b> <span class="${cls}t">${Math.round(gp.pct)} %</span></span>`+
+   sg.map(s=>`<span class="sgx" title="${esc(s.lbl)} (${s.g} g, ${n(s.t.kcal)} kcal) → ${f1(s.t[gp.k])} ${gp.u}">${addBtn(s)}${esc(s.lbl)}</span>`).join("")+`</div>`}).join("")+`</div>`}
+ $("recs").innerHTML=h}
+function renderMeals(){const rows=[];const T={};
+ const ord=[...MEALS,...new Set(LOG.items.map(i=>i.meal).filter(m=>!MEALS.includes(m)))];
+ ord.forEach(m=>{const its=LOG.items.filter(i=>i.meal==m);its.forEach((it,ix)=>{const p=byId(it.p),t=nut(it.p,it.g);add(T,t);
+  const src=p?(p.kalla+(p.not?" · "+p.not:"")):"okänd produkt";
+  const msel=`<select class="msel" data-meal="${it.id}" title="Flytta till annan måltid">${[...new Set([...MEALS,m])].map(x=>`<option${x==m?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
+  rows.push(`<tr><td>${ix==0?"<b>"+esc(m)+"</b> <button class=\"ib s\" data-mren=\""+esc(m)+"\" title=\"Byt namn på / flytta hela måltiden\">✏️</button>":""}</td><td>${esc(p?p.namn:it.p)}${p&&p.est?'<span class="tag">uppskattad</span>':""}<span class="sm">${it.note?esc(it.note)+"<br>":""}${esc(src)}</span></td>
+  <td><input type="number" step="any" min="0" value="${it.g}" data-g="${it.id}"></td><td>${n(t.kcal)}</td><td>${f1(t.prot)}</td><td>${f1(t.cho)}</td><td>${f1(t.fat)}</td>
+  <td style="white-space:nowrap">${msel} <button class="ib s" data-addon="${it.id}" title="Lägg till tillägg, t.ex. proteinpulver">+ tillägg</button> <button class="ib s" data-del="${it.id}" title="Ta bort">✕</button></td></tr>`);
+  (it.x||[]).forEach(x=>{const xp=byId(x.p),xt=nut(x.p,x.g);add(T,xt);
+   rows.push(`<tr class="x"><td></td><td>↳ ${esc(xp?xp.namn:x.p)} <span class="note">(tillägg)</span></td><td><input type="number" step="any" min="0" value="${x.g}" data-xg="${it.id}|${x.id}"></td><td>${n(xt.kcal)}</td><td>${f1(xt.prot)}</td><td>${f1(xt.cho)}</td><td>${f1(xt.fat)}</td><td><button class="ib s" data-xdel="${it.id}|${x.id}" title="Ta bort tillägg">✕</button></td></tr>`)})})});
+ rows.push(LOG.items.length?`<tr class="sum"><td>Summa</td><td></td><td></td><td>${n(T.kcal)}</td><td>${f1(T.prot)}</td><td>${f1(T.cho)}</td><td>${f1(T.fat)}</td><td></td></tr>`:`<tr><td colspan="8" class="note" style="text-align:left">Inget inlagt för ${DATE}. Använd "Lägg till mat" ovan.</td></tr>`);
+ $("meals").innerHTML=rows.join("")}
+function renderSupps(){$("supps").innerHTML=
+ `<tr><td>Magnesium (Active Care)</td><td>${f1(P.supp_mg)} mg <span class="pct">uppskattad dos</span></td></tr>`+
+ `<tr><td>D-vitamin (Apoteket)</td><td>${f1(P.supp_d)} µg</td></tr>`+
+ `<tr><td>Omega 3 Högkoncentrad 640 mg (Apoteket), 1 kapsel</td><td>${f1(P.supp_o3)} mg EPA+DHA <span class="pct">EPA 320 + DHA 230</span></td></tr>`+
+ `<tr><td>Kreatin (påse, 2 små skopor)</td><td>${f1(P.supp_krea_g)} g <span class="pct">uppskattad dos</span></td></tr>`}
+function renderMicro(T){const S={MG:+P.supp_mg||0,VITD:+P.supp_d||0,EPADHA:+P.supp_o3||0};
+ $("micro").innerHTML=MICRO.map(([k,nm,u,ref,ul,suppOnly,isMax])=>{const food=T[k]||0,sup=S[k]||0,tot=food+sup,pct=tot/ref*100;let cls,why="";
+  if(isMax){cls=pct<=100?"ok":"bad";if(cls=="bad")why=" · över max"}
+  else if(ul!=null&&(suppOnly?sup:tot)>ul){cls="bad";why=" · över övre gräns "+ul+" "+u}
+  else cls=pct>=100?"ok":pct>=60?"lo":"bad";
+  return `<tr><td>${nm}</td><td>${f1(food)}</td><td>${f1(sup)}</td><td>${f1(tot)} / ${f1(ref)} ${u}</td><td><div style="display:flex;align-items:center"><div class="track" style="flex:1"><div class="fill ${cls}" style="width:${Math.min(pct,200)/2}%"></div><div class="ref" style="left:50%"></div></div><span class="pct">${Math.round(pct)} %${why}</span></div></td></tr>`}).join("")}
+
+/* ---------- Lägg till mat ---------- */
+let SEL=null,ADDON=null;
+const low=s=>String(s||"").toLowerCase();
+const rxEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function searchLocal(q){const ws=q.split(/\s+/).filter(Boolean),w0=new RegExp("(^|[\\s,(])"+rxEsc(ws[0]));
+ return PR.filter(p=>{const h=low(p.namn+" "+(p.db?"":p.kalla));return ws.every(w=>h.includes(w))})
+  .map(p=>{const nm=low(p.namn);return [(p.fav?1000:0)+(p.db?0:500)+(nm.startsWith(ws[0])?100:0)+(w0.test(nm)?50:0)-nm.length*0.1,p]})
+  .sort((a,b)=>b[0]-a[0]).slice(0,40).map(x=>x[1])}
+/* Butiksvaror via Open Food Facts (svenska produkter) */
+let OFFQ="",OFFHITS=[],OFFST="",offT;
+const brandOf=h=>(h.brands||[]).map(b=>String(b).replace(/^xx:/,"")).filter((b,i,a)=>a.findIndex(x=>low(x)==low(b))==i).slice(0,2).join(", ");
+function offSearch(q){clearTimeout(offT);if(q.length<3){OFFQ="";OFFHITS=[];OFFST="";return}if(q==OFFQ)return;
+ offT=setTimeout(async()=>{OFFQ=q;OFFHITS=[];OFFST="Söker i butikssortiment…";paintOff();
+  try{const F="&page_size=25&fields=code,product_name,brands,quantity,serving_quantity,nutriments",U="https://search.openfoodfacts.org/search?q=";
+   const BR=["ica","arla","coop","garant","eldorado","willys","lidl","skånemejerier","valio","oatly","ehrmann","fazer","felix","findus","scan","kronfågel","lantmännen","pågen","polarbröd","marabou","cloetta","gainomax","nocco","barebells","risenta","wasa","abba","lindahls","yoggi","zeta","bregott","kelda","dafgårds","lohilo","monster","estrella","olw","gevalia","semper","pauluns","norrmejerier","milko","fontana","kavli","kungsörnen","göteborgs","axa","nestlé","kelloggs","alpro","ballerina","snickers","festis","proviva","froosh","celsius","powerking","barilla","zoégas","löfbergs","mutti","heinz","knorr","pastejköket","gb","ben & jerry's","engelholms","tyngre","star nutrition","bodylab","nick's","delicato","göl","atria"];
+   const tk=low(q).split(/\s+/).filter(Boolean),bt=tk.filter(t=>BR.includes(t)),rest=tk.filter(t=>!BR.includes(t)&&t.length>=2);
+   const smart=[...rest.map(t=>t.length>6?t.slice(0,6)+"*":t+"*"),...bt.map(b=>`brands:"xx:${b}"`)].join(" ");
+   const rs=await Promise.allSettled([q+" lang:sv",q,smart].map(x=>fetch(U+encodeURIComponent(x)+F).then(r=>{if(!r.ok)throw 0;return r.json()})));
+   if(rs.every(x=>x.status!="fulfilled"))throw 0;if(q!=OFFQ)return;
+   const seen=new Set(),all=[];rs.forEach((x,si)=>x.status=="fulfilled"&&(x.value.hits||[]).forEach((h,i)=>{if(seen.has(h.code))return;seen.add(h.code);
+    const nm=low(h.product_name||"")+" "+low(brandOf(h)),nm2=nm.replace(/[\s-]/g,"");h._r=(si==0?2:0)+(/^73/.test(h.code||"")?2:0)+rest.filter(t=>nm.includes(t)||nm2.includes(t)).length*1.5+(h._score||0)/10;all.push(h)}));
+   OFFHITS=all.filter(h=>h.product_name&&h.nutriments&&h.nutriments["energy-kcal_100g"]!=null).sort((a,b)=>b._r-a._r).slice(0,30);OFFST=OFFHITS.length?"":"Inga butiksvaror hittades."}
+  catch(e){if(q==OFFQ)OFFST="Kunde inte nå Open Food Facts just nu – försök igen om en stund."}paintOff()},400)}
+function offHtml(){if(!OFFQ&&!OFFST)return"";
+ return `<div class="rh">🛒 Butiksvaror – Open Food Facts (svenska produkter)</div>`+(OFFST?`<div class="ri note">${OFFST}</div>`:"")+
+ OFFHITS.map((h,i)=>{const u=h.nutriments;return `<div class="ri" data-off="${i}"><div class="nm">${esc(h.product_name)} <span class="note">${esc(brandOf(h))}${h.quantity?" · "+esc(h.quantity):""}</span><span class="sm">per 100 g: ${n(u["energy-kcal_100g"])} kcal, P ${f1(u.proteins_100g)}, K ${f1(u.carbohydrates_100g)}, F ${f1(u.fat_100g)}</span></div></div>`}).join("")}
+function paintOff(){const b=$("offbox");if(b)b.innerHTML=offHtml()}
+const OFFMAP=[["VITA","vitamin-a",1e6],["VITD","vitamin-d",1e6],["VITE","vitamin-e",1e3],["VITC","vitamin-c",1e3],["VITB6","vitamin-b6",1e3],["VITB12","vitamin-b12",1e6],
+ ["FOL","vitamin-b9",1e6],["THIA","vitamin-b1",1e3],["RIBF","vitamin-b2",1e3],["NIA","vitamin-pp",1e3],["CA","calcium",1e3],["FE","iron",1e3],["MG","magnesium",1e3],
+ ["K","potassium",1e3],["ZN","zinc",1e3],["SE","selenium",1e6],["P","phosphorus",1e3],["ID","iodine",1e6],["NA","sodium",1e3]];
+const STOPW=new Set("laktosfri laktosfritt ekologisk ekologiskt eko smak smaksatt original light naturell med och utan the extra mini fett fetthalt sockerfri zero protein".split(" "));
+function lmvMatches(name,brands){const bw=new Set(low(brands).split(/[^a-zåäöéü]+/));
+ const ws=low(name).split(/[^a-zåäöéü]+/).filter(w=>w.length>=3&&!STOPW.has(w)&&!bw.has(w));
+ return PR.filter(p=>p.db).map(p=>{const lws=low(p.namn).split(/[^a-zåäöéü]+/).filter(w=>w.length>=3);let s=0;
+  ws.forEach((pw,pi)=>{let best=0;lws.forEach((lw,li)=>{const k=li==0?1.5:1;let v=0;
+   if(pw==lw)v=3*lw.length;else if(pw.endsWith(lw)&&lw.length>=4)v=3*lw.length;else if(lw.startsWith(pw)&&pw.length>=4)v=1.5*pw.length;else if(pw.includes(lw)&&lw.length>=4)v=lw.length;
+   best=Math.max(best,v*k)});s+=best*(pi==0?1.5:1)});return [s-p.namn.length*0.02,p]})
+  .filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,10).map(x=>x[1].id)}
+function applyBorrow(p){const b=p.borrow?byId(p.borrow):null;MICRO.forEach(([k])=>{p.per100[k]=p.label[k]!=null?p.label[k]:b?(b.per100[k]||0):0});
+ const nl=Object.keys(p.label).length;
+ p.not=(nl?`Mikron från etiketten där de finns (${nl} st). `:"")+(b?"Övriga vitaminer/mineraler lånade från: "+b.namn+" (Livsmedelsverket).":"Vitaminer/mineraler saknas (räknas som 0).")}
+function offProduct(h){const u=h.nutriments,g=k=>+u[k+"_100g"]||0,br=brandOf(h);
+ const label={};OFFMAP.forEach(([k,o,m])=>{if(u[o+"_100g"]!=null)label[k]=+u[o+"_100g"]*m});
+ if(label.NA==null&&u.salt_100g!=null)label.NA=+u.salt_100g*400;
+ const cands=lmvMatches(h.product_name,br),sq=+h.serving_quantity,pq=parseQty(h.quantity);
+ const p={id:"off-"+h.code,namn:h.product_name+(br?" – "+br:""),kalla:"Open Food Facts (etikett) · streckkod "+h.code,
+  per100:{kcal:g("energy-kcal"),prot:g("proteins"),cho:g("carbohydrates"),sug:g("sugars"),fat:g("fat"),sat:g("saturated-fat"),fib:g("fiber")},
+  label,cands,borrow:cands[0]||"",portion_g:sq>0?sq:pq||100,portion_namn:sq>0?"1 portion ("+sq+" g)":pq?"1 förpackning ("+(h.quantity||pq+" g")+")":"100 g"};
+ applyBorrow(p);return p}
+function parseQty(s){if(!s)return 0;s=String(s).toLowerCase().replace(",",".");
+ const m=s.match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|g|gr|ml|cl|dl|l)\b/);if(!m)return 0;
+ const v=+m[2]*{kg:1000,g:1,gr:1,ml:1,cl:10,dl:100,l:1000}[m[3]];return v>0&&v<=5000?Math.round(v):0}
+/* Ungefärliga styckvikter (ätbar del) för lösvikt/oviktade varor */
+const UNITW=[[/^ägg\b/,55,"st (utan skal)"],[/^banan/,120,"st (skalad)"],[/^äpple/,150,"st"],[/^apelsin/,150,"st (skalad)"],[/^päron/,160,"st"],[/^kiwi/,75,"st"],
+ [/^(mandarin|clementin|satsuma)/,70,"st"],[/^citron/,100,"st"],[/^(nektarin|persika)/,130,"st"],[/^plommon/,50,"st"],[/^avokado/,150,"st"],[/^mango/,300,"st"],
+ [/^potatis/,90,"st (medelstor)"],[/^sötpotatis/,250,"st"],[/^tomat(\b|,| )/,100,"st"],[/^körsbärstomat/,15,"st"],[/^gurka/,350,"st"],[/^paprika/,150,"st"],[/^morot/,70,"st"],
+ [/^lök/,100,"st"],[/^rödlök/,100,"st"],[/^vitlök/,5,"klyfta"],[/^champinjon/,20,"st"],[/^majskolv/,200,"st"],[/^zucchini|^squash/,250,"st"],
+ [/^(bröd|limpa|rågbröd|formbröd|toast|surdegsbröd)/,35,"skiva"],[/^(knäckebröd|hårt bröd|hårdbröd)/,13,"skiva"],[/^(fralla|småfranska|frukostbröd|hamburgerbröd)/,45,"st"],[/^tortilla/,40,"st"],[/^pitabröd/,70,"st"],
+ [/^(kanelbulle|kardemummabulle|bulle|vetebulle)/,80,"st"],[/^(kaka|småkaka|kex)/,10,"st"],[/^muffin/,70,"st"],[/^pannkak/,60,"st"],[/^våffl/,50,"st"],
+ [/^köttbull/,20,"st"],[/^(korv|grillkorv|wienerkorv|varmkorv|prinskorv)/,60,"st"],[/^(hamburgare|biff|pannbiff)/,150,"st"],[/^kycklingfilé|^kyckling.*bröstfilé|^kycklingbröst/,130,"st"],
+ [/^(lax|torsk|sej).*filé/,125,"filé"],[/^fiskpinn/,25,"st"],[/^pizza/,350,"st"],[/^ost\b|^hårdost/,10,"skiva"],[/^skinka/,15,"skiva"]];
+const UNITS=()=>LS.get("kost_units",{});
+function unitOf(p){const own=UNITS()[p.id];if(own)return{g:own,nm:"st",own:true};
+ if(p.portion_g&&p.portion_g!=100||p.portion_namn&&p.portion_namn!="100 g"&&p.portion_namn!="")return{g:p.portion_g||100,nm:p.portion_namn||"portion"};
+ const nm=low(p.namn);for(const[r,g,u]of UNITW)if(r.test(nm))return{g,nm:"1 "+u+" ≈ "+g+" g (typvärde)"};
+ return null}
+function defMeal(){const h=new Date().getHours();return h<10?"Frukost":h<14?"Lunch":h<17?"Mellanmål":h<21?"Middag":"Kvällsmål"}
+function renderAdd(){
+ $("favs").innerHTML=PR.filter(p=>p.fav).map(p=>`<button class="chip" data-pick="${p.id}">⭐ ${esc(p.namn)}</button>`).join("")||'<span class="note">Inga favoriter – klicka på ☆ i sökresultaten.</span>';
+ const q=$("q").value.trim().toLowerCase();
+ if(!q){$("res").classList.add("hide");offSearch("")}else{
+  const hits=searchLocal(q);
+  $("res").innerHTML=hits.map(p=>`<div class="ri" data-pick="${p.id}"><button class="star ${p.fav?"on":""}" data-fav="${p.id}" title="Favorit">${p.fav?"★":"☆"}</button><div class="nm">${esc(p.namn)}${p.est?'<span class="tag">uppskattad</span>':""}${p.user?'<span class="tag" style="color:#58a6ff">egen</span>':""}<span class="sm">${esc(p.kalla)} · per 100 g: ${n(p.per100.kcal)} kcal, P ${f1(p.per100.prot)}, K ${f1(p.per100.cho)}, F ${f1(p.per100.fat)}</span></div>${p.user?`<button class="ib s" data-pdel="${p.id}" title="Ta bort egen produkt">🗑</button>`:""}</div>`).join("")||'<div class="ri note">Ingen träff i Livsmedelsverket eller dina produkter.</div>';
+  $("res").innerHTML='<div class="rh">📚 Livsmedelsverket &amp; dina produkter</div>'+$("res").innerHTML+'<div id="offbox">'+offHtml()+'</div>';
+  $("res").classList.remove("hide");offSearch(q)}
+ if(ADDON){const it=LOG.items.find(i=>i.id==ADDON),p=it&&byId(it.p);$("addonbox").innerHTML=`Väljer <b>tillägg</b> till: ${esc(p?p.namn:"")} <button class="ib s" id="addoncancel">Avbryt</button>`;$("addonbox").classList.remove("hide")}else $("addonbox").classList.add("hide");
+ if(SEL){const p=byId(SEL);if(!p){SEL=null;$("sel").classList.add("hide");return}
+  const U=unitOf(p),pg=U?U.g:100;
+  $("sel").innerHTML=`<h3>${esc(p.namn)} <button class="star ${p.fav?"on":""}" data-fav="${p.id}">${p.fav?"★":"☆"}</button></h3><div class="note" id="selnot">${esc(p.kalla)}${p.not?" · "+esc(p.not):""}</div>
+  ${p.label?`<div class="row" style="margin-top:8px"><div class="f" style="flex:1"><label>Låna saknade vitaminer/mineraler från (Livsmedelsverket)</label><select id="borrow" style="width:100%">${(p.cands||[]).map(id=>`<option value="${id}"${id==p.borrow?" selected":""}>${esc((byId(id)||{}).namn)}</option>`).join("")}<option value=""${!p.borrow?" selected":""}>Inget – räkna som 0</option></select></div></div>`:""}
+  <div class="row" style="margin-top:10px"><div class="f"><label>Mängd (g)</label><input id="selg" type="number" step="any" min="0" value="${pg}" style="width:100px"></div>
+  <div style="margin:0"><div class="note" style="margin-bottom:4px">1 st = <input id="unitg" type="number" step="any" min="0" value="${U?U.g:""}" placeholder="?" style="width:70px"> g <span class="sm" style="display:inline">${U?(U.own?"(din egen vikt)":esc(U.nm)):"– ange vad en styck väger"}</span></div><div class="chips" id="unitchips" style="margin:0">${unitChips(U?U.g:0)}</div></div>
+  ${ADDON?"":`<div class="f"><label>Måltid</label><select id="selmeal">${MEALS.map(m=>`<option${m==defMeal()?" selected":""}>${m}</option>`).join("")}</select></div>
+  <div class="f" style="flex:1;min-width:180px"><label>Anteckning (valfri)</label><input id="selnote" style="width:100%;box-sizing:border-box"></div>`}</div>
+  <div id="selprev" class="note" style="margin-top:8px"></div>
+  <button class="btn" id="seladd">${ADDON?"Lägg till som tillägg":"Lägg till"}</button><button class="btn g" id="selcancel">Avbryt</button>`;
+  $("sel").classList.remove("hide");prev()}else $("sel").classList.add("hide")}
+function unitChips(ug){return ug>0?[["½",.5],["1",1],["1½",1.5],["2",2],["3",3],["4",4]].map(([l,m])=>`<button class="chip" data-portion="${Math.round(ug*m*10)/10}">${l} st = <b>${f1(ug*m)} g</b></button>`).join(""):[50,100,150,200,300].map(g=>`<button class="chip" data-portion="${g}"><b>${g} g</b></button>`).join("")}
+function prev(){const p=byId(SEL),g=+$("selg").value||0,t=nut(SEL,g);$("selprev").textContent=`${n(t.kcal)} kcal · protein ${f1(t.prot)} g · kolhydrater ${f1(t.cho)} g · fett ${f1(t.fat)} g`}
+
+/* ---------- Händelser ---------- */
+document.addEventListener("click",e=>{const d=e.target.closest("[data-fav],[data-pdel],[data-pick],[data-portion],[data-del],[data-addon],[data-xdel],[data-off],[data-mren]");
+ if(e.target.id=="seladd"){const g=+$("selg").value;if(!(g>0))return;
+  if(TMP&&SEL==TMP.id){const u=LS.get("kost_userprods",[]).filter(x=>x.id!=TMP.id),{cands,...keep}=TMP;u.push(keep);LS.set("kost_userprods",u);TMP=null;loadProds()}
+  if(ADDON){const it=LOG.items.find(i=>i.id==ADDON);(it.x=it.x||[]).push({id:uid(),p:SEL,g})}
+  else LOG.items.push({id:uid(),p:SEL,g,meal:$("selmeal").value,note:$("selnote").value,x:[]});
+  saveLog();SEL=null;ADDON=null;$("q").value="";render();return}
+ if(e.target.id=="selcancel"){SEL=null;render();return}
+ if(e.target.id=="addoncancel"){ADDON=null;SEL=null;render();return}
+ if(!d)return;
+ if(d.dataset.fav){e.stopPropagation();toggleFav(d.dataset.fav);return}
+ if(d.dataset.pdel){e.stopPropagation();if(!confirm("Ta bort produkten från din lista?"))return;LS.set("kost_userprods",LS.get("kost_userprods",[]).filter(p=>p.id!=d.dataset.pdel));loadProds();renderAdd();return}
+ if(d.dataset.pick){SEL=d.dataset.pick;TMP=null;$("newform").classList.add("hide");renderAdd();$("sel").scrollIntoView({block:"nearest"});return}
+ if(d.dataset.off!=null){const h=OFFHITS[+d.dataset.off];if(!h)return;const ex=PMAP.get("off-"+h.code);TMP=ex?null:offProduct(h);SEL=ex?ex.id:TMP.id;$("newform").classList.add("hide");renderAdd();$("sel").scrollIntoView({block:"nearest"});return}
+ if(d.dataset.portion){$("selg").value=d.dataset.portion;prev();return}
+ if(d.dataset.del){LOG.items=LOG.items.filter(i=>i.id!=d.dataset.del);saveLog();render();return}
+ if(d.dataset.addon){ADDON=d.dataset.addon;SEL=null;renderAdd();$("q").focus();window.scrollTo({top:$("q").getBoundingClientRect().top+scrollY-140,behavior:"smooth"});
+  const fav=PR.find(p=>p.id=="tyngre-vassle");if(fav){SEL=fav.id;renderAdd()}return}
+ if(d.dataset.xdel){const [i,x]=d.dataset.xdel.split("|"),it=LOG.items.find(a=>a.id==i);it.x=it.x.filter(a=>a.id!=x);saveLog();render();return}
+ if(d.dataset.mren!=null){const old=d.dataset.mren,nw=(prompt(`Nytt namn för "${old}" – eller skriv en annan måltid för att flytta allt dit (${MEALS.join(", ")}):`,old)||"").trim();
+  if(nw&&nw!=old){const fix=MEALS.find(x=>low(x)==low(nw))||nw;LOG.items.forEach(i=>{if(i.meal==old)i.meal=fix});saveLog();render()}return}
+});
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.dataset.g){const it=LOG.items.find(i=>i.id==t.dataset.g);it.g=+t.value||0;saveLog();render()}
+ if(t.dataset.meal){const it=LOG.items.find(i=>i.id==t.dataset.meal);it.meal=t.value;saveLog();render()}
+ if(t.dataset.xg){const [i,x]=t.dataset.xg.split("|"),it=LOG.items.find(a=>a.id==i),xx=it.x.find(a=>a.id==x);xx.g=+t.value||0;saveLog();render()}
+ if(t.id=="borrow"){const p=byId(SEL);if(p&&p.label){p.borrow=t.value;applyBorrow(p);$("selnot").textContent=p.kalla+" · "+p.not;prev()}}
+ if(t.id=="train"){LOG.train=t.value===""?"":+t.value;saveLog();render()}
+ if(t.id=="date"&&t.value){go(t.value)}});
+document.addEventListener("input",e=>{if(e.target.id=="q")renderAdd();if(e.target.id=="selg")prev();
+ if(e.target.id=="unitg"&&SEL){const v=+e.target.value,u=UNITS();if(v>0)u[SEL]=v;else delete u[SEL];LS.set("kost_units",u);$("unitchips").innerHTML=unitChips(v);if(v>0){$("selg").value=v;prev()}}});
+$("newbtn").onclick=()=>{SEL=null;renderAdd();$("newform").classList.toggle("hide");if($("q").value)$("newform").namn.value=$("q").value};
+$("newcancel").onclick=()=>$("newform").classList.add("hide");
+$("newform").onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),num=k=>+d.get(k)||0;
+ const per100={kcal:num("kcal"),prot:num("prot"),cho:num("cho"),sug:num("sug"),fat:num("fat"),sat:num("sat"),fib:num("fib"),NA:num("salt")*400};
+ const p={id:uid(),namn:d.get("namn").trim(),kalla:"Egen produkt (etikett)",per100,portion_g:num("portion_g")||100,portion_namn:d.get("portion_namn")||""};
+ const u=LS.get("kost_userprods",[]);u.push(p);LS.set("kost_userprods",u);
+ if(d.get("fav")){const f=LS.get("kost_favs",{});f[p.id]=true;LS.set("kost_favs",f)}
+ e.target.reset();e.target.classList.add("hide");loadProds();SEL=p.id;$("q").value="";renderAdd()};
+
+/* Profil */
+const form=$("form"),view=$("view");
+function edit(on){form.classList.toggle("hide",!on);view.classList.toggle("hide",on);
+ if(on)$("fields").innerHTML=F.map(([k,l,t,o])=>`<div class="f"><label>${l}</label>`+(t=="select"?`<select name="${k}">${o.map(x=>`<option${P[k]==x?" selected":""}>${x}</option>`).join("")}</select>`:`<input name="${k}" type="${t}" step="any" value="${esc(P[k]??"")}">`)+`</div>`).join("")}
+let SAVED=null;
+function readForm(){const d=new FormData(form);F.forEach(([k,,t])=>{const v=d.get(k);P[k]=t=="number"&&v!==""?+v:v})}
+function calcFor(pr){const o=P;P=pr;const E=energy();P=o;return E}
+function liveDiff(){if(!SAVED)return;const a=calcFor(SAVED),b=energy(),dl0=+SAVED.kcal_delta,dl1=+P.kcal_delta,bd0=+SAVED.bulk_delta,bd1=+P.bulk_delta;
+ const pa=SAVED.protein_g_per_kg*SAVED.vikt_kg,pb=P.protein_g_per_kg*P.vikt_kg;
+ const row=(l,x,y,u)=>{const d=Math.round(y)-Math.round(x);return `<span>${l}: <b>${n(y)} ${u}</b>${d?` <span class="${d>0?"pos":"neg"}">(${d>0?"+":"−"}${n(Math.abs(d))})</span>`:""}</span>`};
+ $("livediff").innerHTML="Live: "+[row("BMR",a.bmr,b.bmr,"kcal"),row("Deff",a.tdee-dl0,b.tdee-dl1,"kcal"),row("Maintain",a.tdee,b.tdee,"kcal"),row("Bulk",a.tdee+bd0,b.tdee+bd1,"kcal"),row("Protein",pa,pb,"g")].join(" · ")+'<br><span class="note">Ej sparat ännu – tryck Spara för att behålla, Avbryt för att ångra.</span>'}
+form.addEventListener("input",()=>{readForm();render();liveDiff();const pl=$("plans");pl.classList.remove("flash");void pl.offsetWidth;pl.classList.add("flash")});
+const openEdit=()=>{SAVED=Object.assign({},P);edit(true);liveDiff()};
+const cancelEdit=()=>{if(SAVED)P=SAVED;SAVED=null;edit(false);render()};
+$("pen").onclick=()=>form.classList.contains("hide")?openEdit():cancelEdit();
+$("cancel").onclick=cancelEdit;
+form.onsubmit=e=>{e.preventDefault();readForm();LS.set("kost_profile",P);SAVED=null;edit(false);render()};
+$("reset").onclick=()=>{localStorage.removeItem("kost_profile");P=Object.assign({},PDEF);SAVED=null;edit(false);render()};
+
+/* Datum */
+function go(d){DATE=d;location.hash=d;SEL=null;ADDON=null;loadLog();render()}
+const shift=k=>{const t=new Date(DATE+"T12:00");t.setDate(t.getDate()+k);go(t.toLocaleDateString("sv-SE"))};
+$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);$("today").onclick=()=>go(todayStr());
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h!=DATE&&/^\d{4}-\d{2}-\d{2}$/.test(h))go(h)});
+
+/* Backup */
+$("exp").onclick=()=>{const o={};Object.keys(localStorage).filter(k=>k.startsWith("kost_")).forEach(k=>o[k]=JSON.parse(localStorage.getItem(k)));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download="kost-backup-"+todayStr()+".json";a.click()};
+$("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());Object.entries(o).forEach(([k,v])=>{if(k.startsWith("kost_"))LS.set(k,v)});
+ P=Object.assign({},PDEF,LS.get("kost_profile",{}));loadProds();loadLog();render();alert("Backup importerad.")}catch(err){alert("Kunde inte läsa filen.")}};
+
+/* ---------- Vikt & kalibrering ---------- */
+const dnum=d=>Math.round(new Date(d+"T12:00")/864e5);
+function allDays(){const o={};Object.entries(KD.logs||{}).forEach(([d,v])=>o[d]=v.items||[]);Object.entries(LS.get("kost_logs",{})).forEach(([d,v])=>o[d]=v.items||[]);return o}
+function calib(){const W=LS.get("kost_weights",{}),ds=Object.keys(W).sort();if(ds.length<2)return null;
+ const last=ds.at(-1),win=ds.filter(d=>dnum(last)-dnum(d)<=28),x=win.map(dnum),y=win.map(d=>W[d]);
+ const mx=x.reduce((a,b)=>a+b)/x.length,my=y.reduce((a,b)=>a+b)/y.length;let sxy=0,sxx=0;x.forEach((v,i)=>{sxy+=(v-mx)*(y[i]-my);sxx+=(v-mx)**2});
+ const slope=sxx?sxy/sxx:0,span=x.at(-1)-x[0],days=allDays();
+ const food=Object.entries(days).filter(([d,it])=>it.length&&d>=win[0]&&d<=last).map(([,it])=>it.reduce((s,i)=>s+(itemTot(i).kcal||0),0));
+ if(!food.length)return {span,slope,n:win.length,nFood:0};
+ const avgIn=food.reduce((a,b)=>a+b)/food.length,real=avgIn-slope*7700;
+ return {span,slope,n:win.length,nFood:food.length,avgIn,real}}
+function renderWeight(E){const W=LS.get("kost_weights",{}),ds=Object.keys(W).sort();
+ if(!$("wdate").value)$("wdate").value=DATE;
+ $("wlist").innerHTML=ds.slice(-14).reverse().map(d=>`<span class="chip">${d.slice(5)}: ${f1(W[d])} kg <button class="ib s" data-wdel="${d}" title="Ta bort">✕</button></span>`).join("");
+ if(ds.length>=2){const xs=ds.map(dnum),ys=ds.map(d=>W[d]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-0.5,y1=Math.max(...ys)+0.5,w=600,h=120;
+  const px=v=>10+(x1>x0?(v-x0)/(x1-x0):0.5)*(w-20),py=v=>h-10-(v-y0)/(y1-y0)*(h-20);
+  $("wchart").innerHTML=`<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px;height:${h}px;background:#161b26;border-radius:8px"><polyline fill="none" stroke="#58a6ff" stroke-width="2" points="${xs.map((v,i)=>px(v)+","+py(ys[i])).join(" ")}"/>${xs.map((v,i)=>`<circle cx="${px(v)}" cy="${py(ys[i])}" r="3" fill="#58a6ff"/>`).join("")}<text x="12" y="16" fill="#9aa3b2" font-size="11">${f1(y1-0.5)} kg</text><text x="12" y="${h-4}" fill="#9aa3b2" font-size="11">${f1(y0+0.5)} kg</text></svg>`}else $("wchart").innerHTML="";
+ const c=calib(),formula=E.tdee-E.adj;let html;
+ if(!c)html=`<div class="note">Logga vikt minst 2 gånger (helst i 2–4 veckor) och logga all mat de dagarna. Då räknar appen ut din <b>verkliga</b> förbrukning från vikttrenden – den mest träffsäkra metoden enligt forskningen.</div>`;
+ else if(!c.nFood)html=`<div class="note">Trend: ${c.slope>=0?"+":"−"}${f1(Math.abs(c.slope*7))} kg/vecka. Logga mat under samma period för att kunna kalibrera.</div>`;
+ else{const diff=Math.round(c.real-formula),ok=c.span>=14&&c.nFood>=10;
+  html=`<table><tr><td>Period</td><td>${c.span} dagar · ${c.n} vägningar · ${c.nFood} dagar med matlogg</td></tr>
+  <tr><td>Vikttrend</td><td>${c.slope>=0?"+":"−"}${f1(Math.abs(c.slope*7))} kg/vecka</td></tr>
+  <tr><td>Snittintag (loggade dagar)</td><td>${n(c.avgIn)} kcal</td></tr>
+  <tr><td><b>Verklig förbrukning (beräknad)</b></td><td><b>${n(c.real)} kcal</b> <span class="pct">vs formeln ${n(formula)} kcal (${diff>=0?"+":"−"}${n(Math.abs(diff))})</span></td></tr></table>
+  ${ok?"":`<div class="note" style="color:#e3b341;margin-top:6px">⚠️ Preliminärt – kräver minst 14 dagar och 10 loggade matdagar för att vara pålitligt (vätska och glykogen ger ±1 kg brus).</div>`}
+  <button class="btn${ok?"":" g"}" id="wapply" data-adj="${diff}" style="margin-top:8px">Använd: kalibrera planerna med ${diff>=0?"+":"−"}${n(Math.abs(diff))} kcal/dag</button>
+  ${E.adj?`<button class="btn g" id="wreset">Nollställ kalibrering (nu ${E.adj>0?"+":"−"}${n(Math.abs(E.adj))})</button>`:""}`}
+ $("calib").innerHTML=html}
+$("wadd").onclick=()=>{const d=$("wdate").value,kg=+$("wkg").value;if(!d||!(kg>20))return;const W=LS.get("kost_weights",{});W[d]=kg;LS.set("kost_weights",W);
+ if(d>=Object.keys(W).sort().at(-1)){P.vikt_kg=kg;LS.set("kost_profile",P)}$("wkg").value="";render()};
+document.addEventListener("click",e=>{const t=e.target;
+ if(t.dataset.wdel){const W=LS.get("kost_weights",{});delete W[t.dataset.wdel];LS.set("kost_weights",W);render()}
+ if(t.id=="wapply"){P.kalib_kcal=+t.dataset.adj;LS.set("kost_profile",P);render()}
+ if(t.id=="wreset"){P.kalib_kcal=0;LS.set("kost_profile",P);render()}
+ const pc=t.closest("[data-plan]");if(pc&&!t.closest("button")){LS.set("kost_plan",pc.dataset.plan);render()}
+ if(t.dataset.sadd){const [id,g]=t.dataset.sadd.split("|");LOG.items.push({id:uid(),p:id,g:+g,meal:defMeal(),note:"Från rekommendation",x:[]});saveLog();render()}});
+
+function render(){$("date").value=DATE;document.title="Kost-kalkylator "+DATE;
+ const T=dayTot(),E=energy();renderProfile();renderCards(T);renderAdd();renderMeals();renderEnergy(T,E);renderPlans(T,E);renderRecs(T,E);renderWeight(E);renderSupps();renderMicro(T)}
+loadProds();loadLog();render();
+/* ---------- AI-assistent (gratis, Pollinations.ai – ingen nyckel) ---------- */
+(function(){
+const box=document.createElement("div");box.id="ai";
+box.innerHTML=`<button id="aitab" title="AI-assistent">🤖<br>AI</button>
+<div id="aipanel"><div class="aihead"><b>🤖 AI-assistent</b><span class="note">gratis · Pollinations</span><button class="ib s" id="aikey" title="Egen API-nyckel (obegränsat)">🔑</button><button class="ib s" id="aiclear" title="Rensa chatt">🗑</button><button class="ib s" id="aiclose">✕</button></div>
+<div id="aimsgs"></div>
+<form id="aiform"><textarea id="aiin" rows="2" placeholder="T.ex. &quot;Jag åt 2 ägg och en banan till frukost&quot; eller &quot;ändra pastan till 150 g&quot;"></textarea><button class="btn" id="aisend">Skicka</button></form></div>`;
+document.body.appendChild(box);
+const CH=()=>LS.get("kost_chat",[]),setCH=c=>LS.set("kost_chat",c.slice(-30));
+let open=LS.get("kost_ai_open",innerWidth>700),busy=false,waitTxt="";
+const show=()=>{box.classList.toggle("open",open);LS.set("kost_ai_open",open)};
+function paint(){const c=CH();$("aimsgs").innerHTML=(c.length?"":`<div class="aim a">Hej! Berätta vad du ätit, så lägger jag in det. Jag kan också ändra gram, ta bort rader, uppdatera profilen, logga vikt/träning eller svara på frågor om din kost.</div>`)+
+ c.map((m,i)=>`<div class="aim ${m.role=="user"?"u":"a"}">${esc(m.text).replace(/\n/g,"<br>")}${m.undo&&!m.undone?`<div><button class="ib s" data-undo="${i}">↶ Ångra</button></div>`:""}${m.undone?'<div class="note">(ångrat)</div>':""}</div>`).join("")+(busy?`<div class="aim a note">${waitTxt||"Tänker…"}</div>`:"");
+ $("aimsgs").scrollTop=1e9}
+const SNAPK=["kost_logs","kost_profile","kost_userprods","kost_weights","kost_plan","kost_favs","kost_units"];
+const snap=()=>{const o={};SNAPK.forEach(k=>o[k]=localStorage.getItem(k));return o};
+function restore(s){SNAPK.forEach(k=>s[k]==null?localStorage.removeItem(k):localStorage.setItem(k,s[k]));P=Object.assign({},PDEF,LS.get("kost_profile",{}));loadProds();loadLog();render()}
+function context(){const T=dayTot(),E=energy(),pl=planList(E).find(p=>p.nm==activePlan());
+ return JSON.stringify({datum:DATE,profil:Object.fromEntries(F.map(f=>[f[0],P[f[0]]])),mal:{plan:pl.nm,kcal:Math.round(pl.kc),protein:Math.round(pl.prot),fiber:Math.round(pl.fib)},
+  intag_idag:{kcal:Math.round(T.kcal||0),protein:Math.round(T.prot||0),kolh:Math.round(T.cho||0),fett:Math.round(T.fat||0),fiber:Math.round(T.fib||0)},
+  rader_idag:LOG.items.map(i=>({id:i.id,namn:(byId(i.p)||{}).namn||i.p,g:i.g,maltid:i.meal,tillagg:(i.x||[]).map(x=>({id:x.id,namn:(byId(x.p)||{}).namn,g:x.g}))})),
+  favoriter_och_egna:PR.filter(p=>!p.db).map(p=>p.namn+(p.portion_namn?" ("+p.portion_namn+")":""))})}
+const SYS=`Du är en kostassistent inbyggd i användarens svenska kost-app. Svara ALLTID med ENBART giltig JSON (ingen markdown): {"reply":"kort svar på svenska","actions":[...]}.
+Tillgängliga actions:
+- {"type":"add","q":"sökord","g":gram,"meal":"Frukost|Mellanmål|Lunch|Middag|Kvällsmål|Snacks|Fika|Dryck","note":"kort antagande","est":{"namn":"tydligt namn","kcal":0,"prot":0,"cho":0,"fat":0,"fib":0}}
+  q = kort generiskt namn i Livsmedelsverkets stil (t.ex. "Ägg kokt","Banan","Kyckling bröstfilé","Ris kokt","Pasta kokt","Havregryn","Mjölk fett 1,5%") eller exakt namn från användarens favoriter/egna produkter. est = uppskattade näringsvärden PER 100 g (ta ALLTID med; används om databasen saknar varan, t.ex. märkesvaror/restaurangrätter).
+  Dela upp hemlagade rätter i ingredienser med rimliga gram (rå vikt för kött om inget annat sägs). Färdigrätter/restaurangmat/märkesvaror = en rad med est. Välj måltid efter vad användaren säger, annars efter klockslag.
+- {"type":"addon","to":"rad-id","q":"sökord","g":gram,"est":{...}}  (tillägg till en befintlig rad, t.ex. proteinpulver i kvarg)
+- {"type":"grams","id":"rad-id","g":gram}
+- {"type":"remove","id":"rad-id"}   (tillägg: id "rad-id|tillägg-id")
+- {"type":"meal","id":"rad-id","meal":"Lunch"}
+- {"type":"profile","key":"nyckel från profil","value":värde}
+- {"type":"train","hours":timmar}  (dagens träning; "" = veckosnitt; 0 = vilodag)
+- {"type":"weight","kg":vikt}
+- {"type":"plan","name":"Deff|Maintain|Bulk"}
+Använd bara rad-id:n som finns i kontexten. Vid rena frågor: actions=[] och ge ett kort, konkret svar baserat på kontexten. Du kan inte ändra appens kod/utseende – säg i så fall vänligt att användaren kan be Copilot om det.`;
+function resolveProd(q,est){q=low(q).trim();let hit=null,direct=false;
+ let h=searchLocal(q);if(h.length){hit=h[0];direct=true}
+ if(!hit){const ws=q.split(/\s+/);for(let i=ws.length-1;i>0&&!hit;i--){h=searchLocal(ws.slice(0,i).join(" "));if(h.length)hit=h[0]}}
+ if(!hit){const m=lmvMatches(q,"");if(m.length)hit=byId(m[0])}
+ const bad=hit&&est&&est.kcal>0&&Math.abs(hit.per100.kcal-est.kcal)/est.kcal>0.5;
+ if(est&&est.kcal!=null&&(!hit||bad||!direct)){const per100={kcal:+est.kcal||0,prot:+est.prot||0,cho:+est.cho||0,fat:+est.fat||0,fib:+est.fib||0,sug:0,sat:0};
+  const lbl={};const b=hit&&!bad?hit:(()=>{const m=lmvMatches(est.namn||q,"");return m.length?byId(m[0]):null})();
+  const p={id:uid(),namn:est.namn||q,kalla:"AI-uppskattning",per100,label:lbl,borrow:b?b.id:"",est:true,portion_g:100,portion_namn:""};applyBorrow(p);
+  const u=LS.get("kost_userprods",[]);const same=u.find(x=>low(x.namn)==low(p.namn)&&x.kalla=="AI-uppskattning");if(same)return byId(same.id);
+  u.push(p);LS.set("kost_userprods",u);loadProds();return byId(p.id)}
+ return hit}
+function apply(acts){const log=[];
+ for(const a of acts||[]){try{
+  if(a.type=="add"){const p=resolveProd(a.q||"",a.est);if(!p){log.push("❓ Hittade inte: "+a.q);continue}const g=+a.g||p.portion_g||100;
+   LOG.items.push({id:uid(),p:p.id,g,meal:MEALS.includes(a.meal)?a.meal:defMeal(),note:a.note||"Via AI",x:[]});log.push(`➕ ${p.namn} ${f1(g)} g (${n(nut(p.id,g).kcal)} kcal)${p.est?" – uppskattad":""}`)}
+  else if(a.type=="addon"){const it=LOG.items.find(i=>i.id==a.to),p=resolveProd(a.q||"",a.est);if(!it||!p)continue;(it.x=it.x||[]).push({id:uid(),p:p.id,g:+a.g||p.portion_g||30});log.push(`↳ tillägg ${p.namn} ${f1(+a.g)} g`)}
+  else if(a.type=="grams"){const it=LOG.items.find(i=>i.id==a.id);if(it){log.push(`✏️ ${(byId(it.p)||{}).namn}: ${f1(it.g)} → ${f1(+a.g)} g`);it.g=+a.g}}
+  else if(a.type=="remove"){const [i,x]=String(a.id).split("|"),it=LOG.items.find(r=>r.id==i);if(!it)continue;
+   if(x){it.x=(it.x||[]).filter(r=>r.id!=x);log.push("➖ tillägg borttaget")}else{LOG.items=LOG.items.filter(r=>r.id!=i);log.push("➖ "+((byId(it.p)||{}).namn||""))}}
+  else if(a.type=="meal"){const it=LOG.items.find(i=>i.id==a.id);if(it&&MEALS.includes(a.meal)){it.meal=a.meal;log.push(`↔ ${(byId(it.p)||{}).namn} → ${a.meal}`)}}
+  else if(a.type=="profile"&&F.some(f=>f[0]==a.key)){const t=F.find(f=>f[0]==a.key)[2];P[a.key]=t=="number"&&a.value!==""?+a.value:a.value;LS.set("kost_profile",P);log.push(`👤 ${F.find(f=>f[0]==a.key)[1]} = ${a.value}`)}
+  else if(a.type=="train"){LOG.train=a.hours===""?"":+a.hours;log.push("🏋️ Träning idag: "+(a.hours===""?"veckosnitt":a.hours+" h"))}
+  else if(a.type=="weight"&&+a.kg>20){const W=LS.get("kost_weights",{});W[DATE]=+a.kg;LS.set("kost_weights",W);if(DATE>=Object.keys(W).sort().at(-1)){P.vikt_kg=+a.kg;LS.set("kost_profile",P)}log.push(`⚖️ Vikt ${f1(+a.kg)} kg`)}
+  else if(a.type=="plan"&&["Deff","Maintain","Bulk"].includes(a.name)){LS.set("kost_plan",a.name);log.push("🎯 Mål: "+a.name)}
+ }catch(e){log.push("⚠️ Kunde inte utföra en åtgärd")}}
+ saveLog();render();return log}
+function firstJSON(s){const st=s.indexOf("{");if(st<0)throw new SyntaxError("no json");let d=0,q=false,esc2=false;
+ for(let i=st;i<s.length;i++){const ch=s[i];if(q){if(esc2)esc2=false;else if(ch=="\\")esc2=true;else if(ch=='"')q=false;continue}
+  if(ch=='"')q=true;else if(ch=="{")d++;else if(ch=="}"&&--d==0)return JSON.parse(s.slice(st,i+1))}
+ throw new SyntaxError("incomplete json")}
+async function send(text){const c=CH();c.push({role:"user",text});setCH(c);busy=true;paint();
+ const hist=c.slice(-10).map(m=>({role:m.role=="user"?"user":"assistant",content:m.raw||m.text}));
+ const msgs=[{role:"system",content:SYS},{role:"system",content:"Kontext (nu "+new Date().toLocaleString("sv-SE")+"): "+context()},...hist];
+ let reply,acts=[],raw="";
+ try{let r;const key=LS.get("kost_ai_key","");
+  async function waitFor(sec){for(let s=Math.ceil(sec);s>0;s--){waitTxt=`⏳ Gratisversionen tillåter 1 svar per 45 s – väntar ${s} s…`;paint();await new Promise(res=>setTimeout(res,1000))}waitTxt="";paint()}
+  if(!key){const since=(Date.now()-LS.get("kost_ai_last",0))/1000;if(since<46)await waitFor(46-since)}
+  for(let t=0;t<3;t++){
+   const body={model:"openai",messages:msgs};if(t<2)body.response_format={type:"json_object"};
+   const hd={"Content-Type":"application/json"};if(key)hd.Authorization="Bearer "+key;
+   LS.set("kost_ai_last",Date.now());
+   r=await fetch("https://text.pollinations.ai/openai",{method:"POST",headers:hd,body:JSON.stringify(body)});
+   if(r.ok||![402,429,500,502,503,504].includes(r.status))break;
+   let sec=5;if(r.status==402||r.status==429){const m=(await r.text()).match(/after (\d+)\s*s/i);sec=(m?+m[1]:45)+2}
+   await waitFor(sec)}
+  if(r.status==429||r.status==402)throw new Error("Gratis-AI:n är överbelastad just nu (fel "+r.status+"). Försök igen om en minut.");
+  if(!r.ok)throw new Error("AI-tjänsten svarade med fel "+r.status+". Försök igen.");
+  const j=await r.json();raw=j.choices[0].message.content||"";
+  const o=firstJSON(raw);reply=o.reply||"";acts=o.actions||[]}
+ catch(e){reply=e instanceof SyntaxError?(raw||"Fick ett konstigt svar – försök igen."):(e.message||"Kunde inte nå AI-tjänsten.")}
+ const before=acts.length?snap():null,done=acts.length?apply(acts):[];
+ const c2=CH();c2.push({role:"ai",text:reply+(done.length?"\n\n"+done.join("\n"):""),raw:JSON.stringify({reply,actions:acts}),undo:done.length?before:null});setCH(c2);busy=false;paint()}
+$("aitab").onclick=()=>{open=!open;show()};$("aiclose").onclick=()=>{open=false;show()};
+$("aiclear").onclick=()=>{setCH([]);paint()};
+$("aikey").onclick=()=>{const k=prompt("Valfritt: klistra in en Pollinations API-nyckel (gratis konto på enter.pollinations.ai) för att slippa 45 s-spärren. Lämna tomt för att ta bort.",LS.get("kost_ai_key",""));if(k!==null)LS.set("kost_ai_key",k.trim())};
+$("aiform").onsubmit=e=>{e.preventDefault();const t=$("aiin").value.trim();if(!t||busy)return;$("aiin").value="";send(t)};
+$("aiin").addEventListener("keydown",e=>{if(e.key=="Enter"&&!e.shiftKey){e.preventDefault();$("aiform").requestSubmit()}});
+$("aimsgs").addEventListener("click",e=>{const u=e.target.dataset.undo;if(u==null)return;const c=CH(),m=c[+u];if(!m||!m.undo)return;restore(m.undo);m.undone=true;setCH(c);paint()});
+window.AI_TEST={apply,resolveProd,send};
+show();paint()})();
+/* Live-uppdatering när appen körs via lokala servern (serve.py) */
+if(/^(127\.0\.0\.1|localhost)$/.test(location.hostname)&&location.port=="8765"){let last=null;const dot=document.createElement("div");
+ dot.style.cssText="position:fixed;bottom:12px;right:12px;background:#1b2030;border:1px solid #2b3140;border-radius:12px;padding:4px 10px;font-size:12px;color:#3fb950";dot.textContent="● Live";document.body.appendChild(dot);
+ setInterval(async()=>{try{const t=await(await fetch("/__mtime",{cache:"no-store"})).text();if(last&&t!=last){sessionStorage.setItem("kost_scroll",scrollY);location.reload()}last=t;dot.style.color="#3fb950"}catch(e){dot.style.color="#e5534b"}},1000);
+ const sy=sessionStorage.getItem("kost_scroll");if(sy){sessionStorage.removeItem("kost_scroll");setTimeout(()=>scrollTo(0,+sy),50)}}
+</script></body></html>
